@@ -54,6 +54,8 @@ export interface LessonResponse {
   access: LessonResponseAccess;
   kinescopeId: string | null;
   homework: LessonResponseHomework;
+  /** Есть ли у урока материалы - архив с исходниками к этому уроку. Скачать: `POST /lessons/{id}/materials/link`. */
+  hasMaterials: boolean;
   /** Материалы к уроку: официальная документация, статьи, первоисточники - в том порядке, в котором их нужно показывать. Пустой массив, если материалов нет. */
   resources: LessonResponseResourcesItem[];
   /** Курс урока - чтобы показать программу и заголовок без лишних запросов. */

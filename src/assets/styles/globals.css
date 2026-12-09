@@ -158,11 +158,12 @@
 		0 8px 24px -12px color-mix(in oklab, var(--foreground) 18%, transparent);
 	--shadow-popover:
 		0 0 0 1px var(--border),
-		0 16px 40px -16px color-mix(in oklab, var(--foreground) 25%, transparent);
-	--shadow-panel:
-		0 24px 64px -32px color-mix(in oklab, var(--foreground) 25%, transparent);
-	--shadow-lifted:
-		0 24px 48px -24px color-mix(in oklab, var(--inverse) 70%, transparent);
+		0 16px 40px -16px
+			color-mix(in oklab, var(--foreground) 25%, transparent);
+	--shadow-panel: 0 24px 64px -32px
+		color-mix(in oklab, var(--foreground) 25%, transparent);
+	--shadow-lifted: 0 24px 48px -24px
+		color-mix(in oklab, var(--inverse) 70%, transparent);
 	--shadow-highlight: inset 0 1px 0 oklch(1 0 0 / 0.16);
 
 	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -194,7 +195,6 @@
 	}
 
 	@keyframes steam {
-
 		0%,
 		100% {
 			transform: translateY(0) scaleY(1);
@@ -207,7 +207,6 @@
 }
 
 @layer base {
-
 	*,
 	::after,
 	::before,
@@ -291,6 +290,13 @@
 	}
 }
 
+/* Lesson column: follows the free space, but keeps a 16:9 player on screen */
+@utility lesson-column {
+	margin-inline: auto;
+	width: 100%;
+	max-width: min(100%, calc((100svh - 14rem) * 16 / 9));
+}
+
 @utility eyebrow {
-	@apply font-mono text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground;
+	@apply font-mono text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase;
 }

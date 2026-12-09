@@ -75,6 +75,7 @@ import type {
   JobListResponse,
   JobResponse,
   LeaderListResponse,
+  LessonMaterialsLinkResponse,
   LessonResponse,
   LoginPayload,
   LoginResponse,
@@ -4732,6 +4733,75 @@ export function useGetLessonsByIdQuery<TData = Awaited<ReturnType<typeof getLess
 
 
 
+
+/**
+ * Выдаёт временную ссылку на архив с материалами конкретного урока - исходниками, файлами примеров, презентацией. Доступ проверяется так же, как к самому уроку: ознакомительный урок открыт любому авторизованному пользователю, закрытый - по подписке или покупке курса, иначе 403.
+ *
+ * Если у урока нет материалов (`hasMaterials: false`) или урок не опубликован - 404. Ссылка действует 5 минут, каждая загрузка записывается в журнал. Это отдельный архив к уроку; материалы всего курса - `POST /courses/{slug}/materials/link`.
+ * @summary Материалы урока
+ */
+export const postLessonsByIdMaterialsLinkMutation = (
+    id: string,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<LessonMaterialsLinkResponse>(
+      {url: `/lessons/${id}/materials/link`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getPostLessonsByIdMaterialsLinkMutationMutationKey = () => ['postLessonsByIdMaterialsLinkMutation'] as const;
+
+export const getPostLessonsByIdMaterialsLinkMutationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postLessonsByIdMaterialsLinkMutation>>, TError,PostLessonsByIdMaterialsLinkMutationMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof postLessonsByIdMaterialsLinkMutation>>, TError,PostLessonsByIdMaterialsLinkMutationMutationVariables, TContext> => {
+
+const mutationKey = getPostLessonsByIdMaterialsLinkMutationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postLessonsByIdMaterialsLinkMutation>>, PostLessonsByIdMaterialsLinkMutationMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  postLessonsByIdMaterialsLinkMutation(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostLessonsByIdMaterialsLinkMutationMutationResult = NonNullable<Awaited<ReturnType<typeof postLessonsByIdMaterialsLinkMutation>>>
+
+    export type PostLessonsByIdMaterialsLinkMutationMutationError = ErrorType<unknown>
+    export type PostLessonsByIdMaterialsLinkMutationMutationVariables = {id: string}
+
+    /**
+ * @summary Материалы урока
+ */
+export const usePostLessonsByIdMaterialsLinkMutation = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postLessonsByIdMaterialsLinkMutation>>, TError,PostLessonsByIdMaterialsLinkMutationMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postLessonsByIdMaterialsLinkMutation>>,
+        TError,
+        PostLessonsByIdMaterialsLinkMutationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPostLessonsByIdMaterialsLinkMutationMutationOptions(options), queryClient);
+    }
 
 /**
  * Сколько уроков курса пройдено текущим пользователем и какие именно.

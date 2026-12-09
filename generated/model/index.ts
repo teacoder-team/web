@@ -85,6 +85,7 @@ export * from './jobResponse';
 export * from './jobResponseQueue';
 export * from './leaderListResponse';
 export * from './leaderListResponseItem';
+export * from './lessonMaterialsLinkResponse';
 export * from './lessonResponse';
 export * from './lessonResponseAccess';
 export * from './lessonResponseCourse';
