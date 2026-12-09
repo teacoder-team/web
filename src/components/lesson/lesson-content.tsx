@@ -1,8 +1,13 @@
 'use client'
 
-import { ChevronRight, ListVideo } from 'lucide-react'
+import {
+	ChevronRight,
+	ListVideo,
+	PanelLeftClose,
+	PanelLeftOpen
+} from 'lucide-react'
 import Link from 'next/link'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useState } from 'react'
 
 import {
 	useGetCoursesBySlugLessonsQuery,
@@ -12,6 +17,8 @@ import {
 import { EllipsisLoader } from '@/components/shared/ellipsis-loader'
 import { Button } from '@/components/ui/button'
 
+import { useLessonSidebar } from '@/hooks/useLessonSidebar'
+
 import { getApiError, getErrorMessage } from '@/lib/api/errors'
 import { useSession } from '@/lib/auth/auth-provider'
 import {
@@ -19,6 +26,7 @@ import {
 	withoutEmptySections
 } from '@/lib/courses/program'
 import { ROUTES } from '@/lib/routes'
+import { cn } from '@/lib/utils'
 
 import { Logo } from '../shared/logo'
 import {
@@ -32,10 +40,14 @@ import {
 import { LessonNavigation } from './lesson-navigation'
 import { LessonPlayer } from './lesson-player'
 import { LessonSidebar } from './lesson-sidebar'
+import { SidebarResizer } from './sidebar-resizer'
+
+const PROGRAM_ID = 'lesson-program'
 
 export function LessonContent({ id }: { id: string }) {
-	const { status } = useSession()
+	const { status, user } = useSession()
 	const [isProgramOpen, setIsProgramOpen] = useState(false)
+	const sidebar = useLessonSidebar()
 
 	const lessonQuery = useGetLessonsByIdQuery(id, {
 		query: { enabled: status === 'authenticated', retry: false }
@@ -113,6 +125,11 @@ export function LessonContent({ id }: { id: string }) {
 					lessonQuery.error,
 					'Попробуйте открыть урок ещё раз.'
 				)}
+				note={
+					statusCode === 403 && user
+						? `Вы вошли как ${user.email ?? user.displayName}. Если курс куплен на другом аккаунте, войдите в него тем же способом, что и при покупке.`
+						: undefined
+				}
 			>
 				<Button
 					size='lg'
@@ -190,6 +207,26 @@ export function LessonContent({ id }: { id: string }) {
 						</SheetContent>
 					</Sheet>
 
+					<Button
+						variant='ghost'
+						size='icon'
+						className='hidden lg:inline-flex'
+						aria-label={
+							sidebar.isCollapsed
+								? 'Показать программу курса'
+								: 'Скрыть программу курса'
+						}
+						aria-expanded={!sidebar.isCollapsed}
+						aria-controls={PROGRAM_ID}
+						onClick={sidebar.toggle}
+					>
+						{sidebar.isCollapsed ? (
+							<PanelLeftOpen className='size-5!' />
+						) : (
+							<PanelLeftClose className='size-5!' />
+						)}
+					</Button>
+
 					<Link
 						href={ROUTES.HOME}
 						aria-label='TeaCoder'
@@ -242,13 +279,44 @@ export function LessonContent({ id }: { id: string }) {
 				</div>
 			</header>
 
-			<div className='lg:grid lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)]'>
-				<aside className='hidden border-r border-border bg-card lg:sticky lg:top-14 lg:block lg:h-[calc(100svh-3.5rem)]'>
-					<LessonSidebar {...sidebarProps} />
+			<div className='lg:flex lg:items-start'>
+				<aside
+					ref={sidebar.paneRef}
+					id={PROGRAM_ID}
+					inert={sidebar.isCollapsed}
+					style={
+						{
+							'--pane-width': `${sidebar.width}px`
+						} as CSSProperties
+					}
+					className={cn(
+						'relative hidden shrink-0 bg-card lg:sticky lg:top-14 lg:block lg:h-[calc(100svh-3.5rem)]',
+						sidebar.isCollapsed
+							? 'lg:w-0 lg:overflow-hidden'
+							: 'border-r border-border lg:w-[var(--pane-width)]',
+						sidebar.isAnimated &&
+							!sidebar.isResizing &&
+							'transition-[width] duration-300 ease-out motion-reduce:transition-none'
+					)}
+				>
+					{/* Fixed width keeps the program from reflowing while the pane slides shut */}
+					<div className='h-full w-[var(--pane-width)]'>
+						<LessonSidebar {...sidebarProps} />
+					</div>
+
+					<SidebarResizer
+						width={sidebar.width}
+						isResizing={sidebar.isResizing}
+						willCollapse={sidebar.willCollapse}
+						controls={PROGRAM_ID}
+						onPointerDown={sidebar.beginResize}
+						onKeyDown={sidebar.handleKeyDown}
+						onDoubleClick={sidebar.reset}
+					/>
 				</aside>
 
-				<main className='min-w-0 px-4 pt-8 pb-16 sm:px-8 lg:px-12 lg:pt-10'>
-					<div className='mx-auto max-w-4xl'>
+				<main className='min-w-0 flex-1 px-4 pt-8 pb-16 sm:px-8 lg:px-12 lg:pt-10'>
+					<div className='lesson-column'>
 						<p className='font-mono text-xs tracking-[0.14em] text-muted-foreground uppercase'>
 							{index >= 0
 								? `Урок ${index + 1} из ${lessons.length}`
@@ -286,7 +354,7 @@ export function LessonContent({ id }: { id: string }) {
 						)}
 
 						{lesson.description && (
-							<div className='mt-8 text-[17px] leading-relaxed whitespace-pre-line text-foreground/85'>
+							<div className='mt-8 max-w-3xl text-[17px] leading-relaxed whitespace-pre-line text-foreground/85'>
 								{lesson.description}
 							</div>
 						)}
@@ -312,10 +380,12 @@ export function LessonContent({ id }: { id: string }) {
 function LessonMessage({
 	title,
 	description,
+	note,
 	children
 }: {
 	title: string
 	description: string
+	note?: string
 	children: ReactNode
 }) {
 	return (
@@ -335,6 +405,11 @@ function LessonMessage({
 						{title}
 					</h1>
 					<p className='mt-3 text-muted-foreground'>{description}</p>
+					{note && (
+						<p className='mt-3 text-sm text-muted-foreground'>
+							{note}
+						</p>
+					)}
 					<div className='mt-7 flex flex-col gap-2.5'>{children}</div>
 				</div>
 			</main>

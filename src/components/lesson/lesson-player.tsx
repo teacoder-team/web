@@ -3,6 +3,8 @@
 import { Loader2, VideoOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+const SLOW_LOAD_TIMEOUT = 15_000
+
 interface LessonPlayerProps {
 	videoId: string | null
 }
@@ -10,7 +12,15 @@ interface LessonPlayerProps {
 export function LessonPlayer({ videoId }: LessonPlayerProps) {
 	const [isInView, setIsInView] = useState(false)
 	const [isLoaded, setIsLoaded] = useState(false)
+	const [isSlow, setIsSlow] = useState(false)
 	const containerRef = useRef<HTMLDivElement>(null)
+
+	useEffect(() => {
+		if (!isInView || isLoaded) return
+
+		const timer = setTimeout(() => setIsSlow(true), SLOW_LOAD_TIMEOUT)
+		return () => clearTimeout(timer)
+	}, [isInView, isLoaded])
 
 	useEffect(() => {
 		if (!containerRef.current) return
@@ -45,6 +55,13 @@ export function LessonPlayer({ videoId }: LessonPlayerProps) {
 						<div className='absolute inset-0 flex flex-col items-center justify-center gap-3 text-inverse-foreground/60'>
 							<Loader2 className='size-6 animate-spin' />
 							<p className='text-sm'>Загрузка видео...</p>
+							{isSlow && (
+								<p className='max-w-sm px-6 text-center text-xs'>
+									Видео загружается дольше обычного.
+									Попробуйте отключить блокировщик рекламы или
+									VPN для этого сайта и обновить страницу.
+								</p>
+							)}
 						</div>
 					)}
 					{isInView && (
@@ -52,6 +69,8 @@ export function LessonPlayer({ videoId }: LessonPlayerProps) {
 							title='Видео урока'
 							className='absolute inset-0 h-full w-full'
 							src={`https://kinescope.io/embed/${videoId}`}
+							// The lesson page sends no referrer, but Kinescope checks the embedding domain
+							referrerPolicy='strict-origin'
 							allow='fullscreen; picture-in-picture; encrypted-media'
 							allowFullScreen
 							onLoad={() => setIsLoaded(true)}
